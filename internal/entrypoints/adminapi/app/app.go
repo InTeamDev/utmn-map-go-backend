@@ -15,6 +15,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/InTeamDev/utmn-map-go-backend/config"
+	"github.com/InTeamDev/utmn-map-go-backend/internal/domain/auth/entities"
 	authrepo "github.com/InTeamDev/utmn-map-go-backend/internal/domain/auth/repository"
 	maprepository "github.com/InTeamDev/utmn-map-go-backend/internal/domain/map/repository"
 	mapservice "github.com/InTeamDev/utmn-map-go-backend/internal/domain/map/service"
@@ -67,25 +68,8 @@ func runApp(ctx context.Context, configPath string) error {
 	routeService := routeservice.NewRoute(routeRepository)
 	repo := authrepo.NewInMemory()
 
-	metrics := middleware.NewMetrics()
-	router := gin.Default()
-
-	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"},
-		AllowMethods:     []string{"*"},
-		AllowHeaders:     []string{"*"},
-		AllowCredentials: true,
-		MaxAge:           maxAge,
-	}))
-
-	router.Use(metrics.Middleware())
-	router.GET("/metrics", gin.WrapH(promhttp.Handler()))
-
 	adminAPI := handler.NewAdminAPI(mapService, routeService)
-	adminAPI.RegisterRoutes(
-		router,
-		middleware.JWTAuth(middleware.JWTAuthConfig{Secret: []byte(cfg.JWTSecret), Repo: repo}),
-	)
+	router := newRouter(adminAPI, middleware.NewMetrics(), []byte(cfg.JWTSecret), repo)
 
 	srv := &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port),
@@ -94,4 +78,36 @@ func runApp(ctx context.Context, configPath string) error {
 	}
 
 	return server.StartServer(ctx, srv)
+}
+
+// newRouter собирает маршруты adminapi. Все они доступны только администратору:
+// без действующего токена ответ 401, без роли admin — 403.
+func newRouter(
+	adminAPI *handler.AdminAPI,
+	metrics *middleware.Metrics,
+	jwtSecret []byte,
+	repo *authrepo.InMemory,
+) *gin.Engine {
+	router := gin.Default()
+
+	// Подстановка * в Access-Control-Allow-Headers не распространяется на Authorization,
+	// поэтому заголовки перечислены явно.
+	router.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"*"},
+		AllowMethods:     []string{"*"},
+		AllowHeaders:     []string{"Authorization", "Content-Type"},
+		AllowCredentials: true,
+		MaxAge:           maxAge,
+	}))
+
+	router.Use(metrics.Middleware())
+	router.GET("/metrics", gin.WrapH(promhttp.Handler()))
+
+	adminAPI.RegisterRoutes(
+		router,
+		middleware.JWTAuth(middleware.JWTAuthConfig{Secret: jwtSecret, Repo: repo}),
+		middleware.RequireRole(entities.RoleAdmin),
+	)
+
+	return router
 }

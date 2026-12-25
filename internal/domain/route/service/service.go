@@ -128,14 +128,14 @@ func (r *RouteService) BuildRoute(
 
 	// Валидация: start, end и waypoints должны существовать
 	if _, ok := nodesMap[input.StartNodeID]; !ok {
-		return nil, errors.New("start node не найден среди пересечений/дверей")
+		return nil, fmt.Errorf("start %s: %w", input.StartNodeID, entities.ErrNodeNotFound)
 	}
 	if _, ok := nodesMap[input.EndNodeID]; !ok {
-		return nil, errors.New("end node не найден среди пересечений/дверей")
+		return nil, fmt.Errorf("end %s: %w", input.EndNodeID, entities.ErrNodeNotFound)
 	}
 	for _, wp := range input.Waypoints {
 		if _, ok := nodesMap[wp]; !ok {
-			return nil, fmt.Errorf("waypoint %s не найден среди пересечений/дверей", wp)
+			return nil, fmt.Errorf("waypoint %s: %w", wp, entities.ErrNodeNotFound)
 		}
 	}
 
@@ -159,7 +159,7 @@ func (r *RouteService) BuildRoute(
 
 		segment, err := buildNodePath(allConns, segStart, segEnd)
 		if err != nil {
-			return nil, fmt.Errorf("no route from %s to %s: %w", segStart, segEnd, err)
+			return nil, fmt.Errorf("from %s to %s: %w", segStart, segEnd, err)
 		}
 
 		if i == 0 {
@@ -224,10 +224,10 @@ func buildNodePath(
 		unvisited[node] = struct{}{}
 	}
 	if _, ok := unvisited[start]; !ok {
-		return nil, errors.New("start node not found in graph")
+		return nil, fmt.Errorf("start node has no connections: %w", entities.ErrRouteNotFound)
 	}
 	if _, ok := unvisited[end]; !ok {
-		return nil, errors.New("end node not found in graph")
+		return nil, fmt.Errorf("end node has no connections: %w", entities.ErrRouteNotFound)
 	}
 	dist[start] = 0
 
@@ -263,7 +263,7 @@ func buildNodePath(
 
 	// 4. Восстановление пути
 	if _, reached := prev[end]; !reached && start != end {
-		return nil, errors.New("route not found")
+		return nil, entities.ErrRouteNotFound
 	}
 	var path []uuid.UUID
 	for cur := end; ; {

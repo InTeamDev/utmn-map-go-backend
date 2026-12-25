@@ -1,7 +1,11 @@
 server:
   host: "0.0.0.0"
   port: 8001
-jwt_secret: "secret"
+# Обязательно, не короче 32 символов: openssl rand -hex 32
+# Значение должно совпадать в adminapi и authapi.
+jwt_secret: ""
+# Telegram ID администраторов. Без них доступа к adminapi нет ни у кого.
+admin_tg_ids: []
 bot_client:
   url: "http://localhost:8080"
   client_id: "service"

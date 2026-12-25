@@ -426,7 +426,11 @@ paths:
                 required:
                   - edges
         "400":
-          description: Invalid parameters or no route found
+          description: Invalid parameters
+        "404":
+          description: Start, end or waypoint node not found in the building
+        "422":
+          description: Nodes exist but are not connected, no route found
         "500":
           description: Internal server error
 

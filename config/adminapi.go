@@ -38,8 +38,8 @@ func LoadAdminAPI(path string) (*AdminAPI, error) {
 	if cfg.Database.DSN == "" {
 		return nil, errors.New("database.dsn is required")
 	}
-	if cfg.JWTSecret == "" {
-		return nil, errors.New("jwt_secret is required")
+	if err := validateJWTSecret(cfg.JWTSecret); err != nil {
+		return nil, err
 	}
 
 	return &cfg, nil

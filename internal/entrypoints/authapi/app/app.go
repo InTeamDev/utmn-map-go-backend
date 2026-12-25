@@ -74,14 +74,17 @@ func runApp(ctx context.Context, configPath string) error {
 
 	repo := repository.NewInMemory()
 	bot := &BotClient{url: cfg.BotClient.URL, clientID: cfg.BotClient.ClientID, token: cfg.BotClient.AccessToken}
-	svc := authservice.New(repo, bot, []byte(cfg.JWTSecret))
+	svc := authservice.New(repo, bot, []byte(cfg.JWTSecret), cfg.AdminTGIDs)
+	if len(cfg.AdminTGIDs) == 0 {
+		log.Println("admin_tg_ids is empty: nobody can access adminapi")
+	}
 
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{"*"},
-		AllowHeaders:     []string{"*"},
+		AllowHeaders:     []string{"Authorization", "Content-Type"},
 		AllowCredentials: true,
 		MaxAge:           maxAge,
 	}))

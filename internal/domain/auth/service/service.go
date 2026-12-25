@@ -31,13 +31,29 @@ type BotSender interface {
 }
 
 type Service struct {
-	repo      *repository.InMemory
-	bot       BotSender
-	jwtSecret []byte
+	repo       *repository.InMemory
+	bot        BotSender
+	jwtSecret  []byte
+	adminTGIDs map[int64]struct{}
 }
 
-func New(repo *repository.InMemory, bot BotSender, jwtSecret []byte) *Service {
-	return &Service{repo: repo, bot: bot, jwtSecret: jwtSecret}
+// New создаёт сервис. adminTGIDs — Telegram ID пользователей, которым выдаётся роль admin.
+func New(repo *repository.InMemory, bot BotSender, jwtSecret []byte, adminTGIDs []int64) *Service {
+	admins := make(map[int64]struct{}, len(adminTGIDs))
+	for _, id := range adminTGIDs {
+		admins[id] = struct{}{}
+	}
+	return &Service{repo: repo, bot: bot, jwtSecret: jwtSecret, adminTGIDs: admins}
+}
+
+// rolesFor вычисляет роли при каждом выпуске токена, поэтому изменение списка
+// администраторов действует и на обновлённые токены.
+func (s *Service) rolesFor(user entities.User) []string {
+	roles := append([]string{}, user.Roles...)
+	if _, ok := s.adminTGIDs[user.TGID]; ok {
+		roles = append(roles, entities.RoleAdmin)
+	}
+	return roles
 }
 
 func (s *Service) RegisterUser(tgID int64, username string) error {
@@ -104,7 +120,7 @@ func (s *Service) VerifyCode(username, code string) (*entities.TokenPair, error)
 		return nil, ErrUnauthorized
 	}
 	s.repo.DeleteCode(username)
-	pair, err := s.generateTokens(user.ID, user.Roles)
+	pair, err := s.generateTokens(user.ID, s.rolesFor(user))
 	if err != nil {
 		return nil, err
 	}
@@ -124,11 +140,11 @@ func (s *Service) RefreshToken(refreshToken string) (*entities.TokenPair, error)
 	if !ok || rt.Revoked || rt.ExpiresAt.Before(time.Now()) {
 		return nil, ErrUnauthorized
 	}
-	userID, ok := payload["sub"].(string)
+	user, ok := s.repo.GetUserByID(rt.UserID)
 	if !ok {
-		return nil, errors.New("invalid token payload: missing sub")
+		return nil, ErrUnauthorized
 	}
-	pair, err := s.generateTokens(userID, nil)
+	pair, err := s.generateTokens(user.ID, s.rolesFor(user))
 	if err != nil {
 		return nil, err
 	}

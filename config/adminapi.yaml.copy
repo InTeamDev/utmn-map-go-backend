@@ -3,4 +3,6 @@ server:
   port: 8001
 database:
   dsn: "postgres://utmn_user:utmn_password@localhost:5432/utmn_map?sslmode=disable"
-jwt_secret: "secret"
+# Обязательно, не короче 32 символов: openssl rand -hex 32
+# Значение должно совпадать в adminapi и authapi.
+jwt_secret: ""

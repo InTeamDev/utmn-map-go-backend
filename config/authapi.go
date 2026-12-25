@@ -13,7 +13,10 @@ type AuthAPI struct {
 		Port int    `yaml:"port"`
 	} `yaml:"server"`
 	JWTSecret string `yaml:"jwt_secret"`
-	BotClient struct {
+	// AdminTGIDs — Telegram ID пользователей с ролью admin. Имя пользователя можно сменить
+	// или занять чужое, поэтому права привязаны к числовому ID.
+	AdminTGIDs []int64 `yaml:"admin_tg_ids"`
+	BotClient  struct {
 		URL         string `yaml:"url"`
 		ClientID    string `yaml:"client_id"`
 		AccessToken string `yaml:"access_token"`
@@ -36,8 +39,8 @@ func LoadAuthAPI(path string) (*AuthAPI, error) {
 	if cfg.Server.Host == "" || cfg.Server.Port == 0 {
 		return nil, errors.New("server config required")
 	}
-	if cfg.JWTSecret == "" {
-		return nil, errors.New("jwt_secret required")
+	if err := validateJWTSecret(cfg.JWTSecret); err != nil {
+		return nil, err
 	}
 	return &cfg, nil
 }

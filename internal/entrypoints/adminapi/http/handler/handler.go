@@ -111,7 +111,7 @@ func (p *AdminAPI) RegisterRoutes(router *gin.Engine, m ...gin.HandlerFunc) {
 		// polygons
 		api.POST("/buildings/:building_id/floors/:floor_id/poligons", p.CreatePolygonHandler)
 		api.POST("/buildings/:building_id/floors/:floor_id/poligons/:p_id/points", p.CreatePolygonPointsHandler)
-		api.DELETE("/buildings/:building_id/floors/:floor_id/poligons:poligon_id/points", p.DeletePolygonPointsHandler)
+		api.DELETE("/buildings/:building_id/floors/:floor_id/poligons/:poligon_id/points", p.DeletePolygonPointsHandler)
 		api.PATCH(
 			"/buildings/:building_id/floors/:floor_id/poligons/:poligon_id/points/:point_id",
 			p.UpdatePolygonPointHandler,
@@ -460,11 +460,24 @@ func (p *AdminAPI) CreatePolygonPointsHandler(c *gin.Context) {
 }
 
 func (p *AdminAPI) DeletePolygonPointsHandler(c *gin.Context) {
+	polygonID, err := uuid.Parse(c.Param("poligon_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid poligon_id"})
+		return
+	}
+
 	var req mapentities.DeletePolygonPointsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Полигон задаёт адрес запроса. polygon_id в теле необязателен, но противоречить адресу не должен.
+	if req.PolygonID != uuid.Nil && req.PolygonID != polygonID {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "polygon_id does not match poligon_id in path"})
+		return
+	}
+	req.PolygonID = polygonID
 
 	if err := p.mapService.DeletePolygonPoints(c.Request.Context(), req); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -486,12 +499,19 @@ func (p *AdminAPI) SyncDatabaseHandler(c *gin.Context) {
 	ctx := c.Request.Context()
 	// iterate over buildings
 	for _, b := range data.Buildings {
-		if _, err := p.mapService.CreateBuilding(ctx, mapentities.CreateBuildingInput{ID: b.ID, Name: b.Name, Address: b.Address}); err != nil {
+		if _, err := p.mapService.CreateBuilding(
+			ctx,
+			mapentities.CreateBuildingInput{ID: b.ID, Name: b.Name, Address: b.Address},
+		); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 		for _, f := range b.Floors {
-			if err := p.mapService.CreateFloor(ctx, b.ID, mapentities.Floor{ID: f.ID, Name: f.Name, Alias: f.Alias}); err != nil {
+			if err := p.mapService.CreateFloor(
+				ctx,
+				b.ID,
+				mapentities.Floor{ID: f.ID, Name: f.Name, Alias: f.Alias},
+			); err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 				return
 			}
@@ -525,7 +545,10 @@ func (p *AdminAPI) SyncDatabaseHandler(c *gin.Context) {
 			}
 			// polygons
 			for _, poly := range f.FloorPolygons {
-				if _, err := p.mapService.CreatePolygon(ctx, mapentities.Polygon{ID: poly.ID, FloorID: f.ID, Label: poly.Label, ZIndex: poly.ZIndex}); err != nil {
+				if _, err := p.mapService.CreatePolygon(
+					ctx,
+					mapentities.Polygon{ID: poly.ID, FloorID: f.ID, Label: poly.Label, ZIndex: poly.ZIndex},
+				); err != nil {
 					c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 					return
 				}
@@ -538,7 +561,10 @@ func (p *AdminAPI) SyncDatabaseHandler(c *gin.Context) {
 			}
 			// intersections
 			for _, in := range f.Intersections {
-				if _, err := p.routeService.AddIntersection(ctx, routeentities.AddIntersectionRequest{ID: in.ID, X: in.X, Y: in.Y, FloorID: f.ID}); err != nil {
+				if _, err := p.routeService.AddIntersection(
+					ctx,
+					routeentities.AddIntersectionRequest{ID: in.ID, X: in.X, Y: in.Y, FloorID: f.ID},
+				); err != nil {
 					c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 					return
 				}

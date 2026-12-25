@@ -275,7 +275,14 @@ func (p *PublicAPI) BuildRouteHandler(c *gin.Context) {
 
 	edges, err := p.routeService.BuildRoute(c.Request.Context(), buildingID, input)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		switch {
+		case errors.Is(err, routeentities.ErrNodeNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		case errors.Is(err, routeentities.ErrRouteNotFound):
+			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
 		return
 	}
 

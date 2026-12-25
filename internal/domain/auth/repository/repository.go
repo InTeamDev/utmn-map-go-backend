@@ -42,7 +42,7 @@ func (r *InMemory) CreateUser(tgID int64, username string) (entities.User, error
 		ID:        uuid.NewString(),
 		TGID:      tgID,
 		Username:  username,
-		Roles:     []string{"user"},
+		Roles:     []string{entities.RoleUser},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
@@ -56,6 +56,17 @@ func (r *InMemory) GetUserByUsername(username string) (entities.User, bool) {
 	defer r.mu.RUnlock()
 	u, ok := r.users[username]
 	return u, ok
+}
+
+func (r *InMemory) GetUserByID(id string) (entities.User, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, u := range r.users {
+		if u.ID == id {
+			return u, true
+		}
+	}
+	return entities.User{}, false
 }
 
 func (r *InMemory) SaveCode(username, code string, exp time.Time) {
