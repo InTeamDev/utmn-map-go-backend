@@ -67,6 +67,8 @@ paths:
           description: Invalid input
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 
@@ -106,6 +108,8 @@ paths:
           description: Invalid input
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 
@@ -128,6 +132,8 @@ paths:
           description: Invalid building_id
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "404":
           description: Building not found
         "500":
@@ -176,6 +182,8 @@ paths:
           description: Invalid input
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "404":
           description: Building or Floor not found
         "500":
@@ -231,6 +239,8 @@ paths:
           description: Invalid object_id or payload
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "404":
           description: Building, Floor or Object not found
         "500":
@@ -269,6 +279,8 @@ paths:
           description: Invalid ID supplied
         "401":
           description: Unauthorized
+        "403":
+          description: Admin role required
         "404":
           description: Building, Floor or Object not found
         "500":
@@ -310,6 +322,8 @@ paths:
           description: Invalid input
         "401":
           description: Unathorized
+        "403":
+          description: Admin role required
         "404":
           description: Building not found
         "500":
@@ -349,6 +363,10 @@ paths:
                   - node
         "400":
           description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 
@@ -377,6 +395,10 @@ paths:
           description: No content—intersection deleted
         "400":
           description: Invalid ID supplied
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "404":
           description: Intersection not found
         "500":
@@ -416,6 +438,10 @@ paths:
                   - connection
         "400":
           description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 
@@ -468,6 +494,10 @@ paths:
                   - polygon
         "400":
           description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
   /buildings/{building_id}/floors/{floor_id}/poligons/{poligon_id}:
@@ -514,6 +544,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Внутренняя ошибка сервера
   /api/buildings/{building_id}/floors/{floor_id}/poligons/{p_id}/points:
@@ -568,6 +602,10 @@ paths:
                   - points
         "400":
           description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
     delete:
@@ -586,8 +624,9 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: poligon_id
+        - name: p_id
           in: path
+          description: UUID of the polygon
           required: true
           schema:
             type: string
@@ -610,6 +649,10 @@ paths:
                 properties:
                   error:
                     type: string
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal Server Error
           content:
@@ -637,6 +680,10 @@ paths:
           description: Synchronization completed
         "400":
           description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 
@@ -656,6 +703,10 @@ paths:
                     $ref: "#/components/schemas/SyncAllData"
                 required:
                   - data
+        "401":
+          description: Unauthorized
+        "403":
+          description: Admin role required
         "500":
           description: Internal server error
 

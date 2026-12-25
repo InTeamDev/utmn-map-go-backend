@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"time"
 
@@ -62,4 +63,34 @@ func JWTAuth(cfg JWTAuthConfig) gin.HandlerFunc {
 		c.Set("payload", payload)
 		c.Next()
 	}
+}
+
+// RequireRole пропускает запрос, только если в проверенном токене есть роль role.
+// Ставится после JWTAuth: без payload в контексте доступ закрыт.
+func RequireRole(role string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !hasRole(c, role) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "role " + role + " is required"})
+			return
+		}
+		c.Next()
+	}
+}
+
+func hasRole(c *gin.Context, role string) bool {
+	value, _ := c.Get("payload")
+	payload, ok := value.(map[string]interface{})
+	if !ok {
+		return false
+	}
+	roles, ok := payload["roles"].([]interface{})
+	if !ok {
+		return false
+	}
+	for _, r := range roles {
+		if r == role {
+			return true
+		}
+	}
+	return false
 }

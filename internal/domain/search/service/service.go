@@ -5,18 +5,26 @@ import (
 	"sort"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/patrickmn/go-cache"
 
 	searchentities "github.com/InTeamDev/utmn-map-go-backend/internal/domain/search/entities"
-	"github.com/InTeamDev/utmn-map-go-backend/internal/domain/search/repository"
 )
 
+type SearchRepository interface {
+	SearchObjectsWithDoors(
+		ctx context.Context,
+		buildingID uuid.UUID,
+		query string,
+	) ([]searchentities.SearchResult, error)
+}
+
 type SearchService struct {
-	searchRepository *repository.SearchRepository
+	searchRepository SearchRepository
 	cache            *cache.Cache
 }
 
-func NewSearchService(searchRepository *repository.SearchRepository) *SearchService {
+func NewSearchService(searchRepository SearchRepository) *SearchService {
 	return &SearchService{
 		searchRepository: searchRepository,
 		cache:            cache.New(5*time.Minute, 10*time.Minute),

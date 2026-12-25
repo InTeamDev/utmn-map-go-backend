@@ -2,6 +2,11 @@ package entities
 
 import "time"
 
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+)
+
 type User struct {
 	ID        string
 	TGID      int64

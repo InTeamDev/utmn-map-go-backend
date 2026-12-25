@@ -58,6 +58,8 @@ database:
   dsn: "postgres://utmn_user:utmn_password@localhost:5432/utmn_map?sslmode=disable"
 ```
 
+Для adminapi и authapi нужен общий `jwt_secret` не короче 32 символов (`openssl rand -hex 32`), без него сервисы не запустятся. Администраторы перечислены в `admin_tg_ids` в `config/authapi.yaml`. Подробнее: [docs/auth/backend_api.md](docs/auth/backend_api.md).
+
 ### Запуск сервисов
 
 Для локального запуска каждого сервиса выполните:
